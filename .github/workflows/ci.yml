@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+
+permissions:
+  contents: read
+
+jobs:
+  offline-python:
+    name: State, control and target tests
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.10'
+      - name: Install pytest
+        run: python -m pip install 'pytest>=7,<9'
+      - name: Run offline tests
+        env:
+          PYTHONPATH: src/piracer_state_manager:src/robot_perception
+        run: |
+          python -m pytest -q \
+            src/piracer_state_manager/test/test_state_machine.py \
+            src/piracer_state_manager/test/test_follow_control.py \
+            src/piracer_state_manager/test/test_command_owner.py \
+            src/robot_perception/test/test_target_point.py
+
+      - name: Test simulated Ackermann braking
+        run: |
+          g++ -std=c++17 src/robot_description/test/test_ackermann_stop.cpp -o /tmp/test_ackermann_stop
+          /tmp/test_ackermann_stop
+
+  rgbd-geometry:
+    name: RGB-D geometry
+    runs-on: ubuntu-22.04
+    container: ros:humble-ros-base-jammy
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install test dependencies
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            python3-pytest python3-numpy ros-humble-cv-bridge ros-humble-vision-msgs
+      - name: Test RGB-D geometry
+        shell: bash
+        run: |
+          source /opt/ros/humble/setup.bash
+          export PYTHONPATH="$PWD/src/robot_perception:${PYTHONPATH:-}"
+          python3 -m pytest -q src/robot_perception/test/test_rgbd_geometry.py

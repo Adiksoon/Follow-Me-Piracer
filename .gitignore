@@ -1,0 +1,16 @@
+# Keep workspace metadata and generated artifacts out of Git.
+/*
+!/.gitignore
+!/README.md
+!/.github/
+!/docs/
+!/src/
+/artefakty/
+
+# Generated files inside source packages.
+**/__pycache__/
+*.py[cod]
+**/.pytest_cache/
+**/build/
+**/install/
+**/log/
