@@ -7,6 +7,8 @@ This engineering thesis project combines RGB-D perception, visual odometry,
 mapping and navigation on a small Ackermann-steered vehicle. This branch
 contains the Gazebo Classic simulation.
 
+[Physical PiRacer version](https://github.com/Adiksoon/Follow-Me-Piracer/tree/real) covers the Raspberry Pi 5, OAK-D Lite, mapping, frontier SEARCH and PWM drive control.
+
 ## Demo
 
 A wooden obstacle blocks the direct path from the green PiRacer to the red
