@@ -18,6 +18,9 @@ class ObstacleScanNode(Node):
         super().__init__("obstacle_scan_node")
         self.declare_parameter("min_height", .03)
         self.declare_parameter("max_height", .5)
+        self.declare_parameter("scan_time", 1/30)
+        self.declare_parameter("floor_plane", [0., 0., 0.])
+        self.declare_parameter("floor_band_m", [0., 0.])
         self._bridge = CvBridge()
         self._buffer = Buffer()
         self._listener = TransformListener(self._buffer, self)
@@ -37,7 +40,10 @@ class ObstacleScanNode(Node):
             scan = depth_obstacle_scan(
                 image, info, transform, self._bridge,
                 float(self.get_parameter("min_height").value),
-                float(self.get_parameter("max_height").value))
+                float(self.get_parameter("max_height").value),
+                scan_time=float(self.get_parameter("scan_time").value),
+                floor_plane=self.get_parameter("floor_plane").value,
+                floor_band_m=self.get_parameter("floor_band_m").value)
         except (TransformException, ValueError, TypeError) as error:
             self.get_logger().warning(str(error), throttle_duration_sec=5.)
             return  # No fresh scan means STOP through FOLLOW's existing age check.

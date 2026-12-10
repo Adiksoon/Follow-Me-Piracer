@@ -1,6 +1,7 @@
 yolo11n_node:
   ros__parameters:
     backend: "opencv_dnn"
+    model_path: ""
     image_topic: "/sim_camera/color/image_raw"
     detection_topic: "/yolo/detections"
     debug_image_topic: "/piracer/yolo/debug_image"

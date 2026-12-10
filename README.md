@@ -1,176 +1,80 @@
-# PiRacer Follow-Me
+# PiRacer Follow-Me · Physical robot
 
-[![CI](https://github.com/Adiksoon/Follow-Me-Piracer/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Adiksoon/Follow-Me-Piracer/actions/workflows/ci.yml)
+[Gazebo simulation on `main`](https://github.com/Adiksoon/Follow-Me-Piracer/tree/main)
 
-**An autonomous PiRacer that finds a suitcase and follows it through an indoor environment.**
-This engineering thesis project combines RGB-D perception, visual odometry,
-mapping and navigation on a small Ackermann-steered vehicle. This branch
-contains the Gazebo Classic simulation.
+This branch presents the physical PiRacer from an engineering thesis project.
+A Raspberry Pi 5 processes RGB and stereo depth from an OAK-D Lite mounted
+on an Ackermann-steered chassis. The steering servo and drive motor are
+controlled by PWM. The physical launch brings together visual odometry,
+mapping, obstacle sensing and frontier-based SEARCH.
 
-## Demo
+![Physical PiRacer with its OAK-D Lite mounted above the front axle](docs/images/piracer-oak-d-lite.png)
 
-A wooden obstacle blocks the direct path from the green PiRacer to the red
-suitcase. These Gazebo frames show the robot approaching, turning around
-the obstacle and moving past it.
+*Project author's photo, with background retouching assisted by ChatGPT.*
 
-| Approach | Detour | After passing |
-| --- | --- | --- |
-| <a href="docs/images/detour-start.png"><img src="docs/images/detour-start.png" width="240" alt="PiRacer approaches the obstacle with the suitcase visible beyond it"></a> | <a href="docs/images/detour-middle.png"><img src="docs/images/detour-middle.png" width="240" alt="PiRacer changes heading to go around the obstacle"></a> | <a href="docs/images/detour-end.png"><img src="docs/images/detour-end.png" width="240" alt="PiRacer is on the other side of the obstacle"></a> |
+## Architecture
 
-<details>
-<summary>Classroom and Nav2 costmap</summary>
+| Layer | Implementation |
+| --- | --- |
+| RGB-D | [OAK-D Lite launch](src/robot_perception/launch/oakd_lite.launch.py) provides rectified RGB, aligned depth and calibration. The [obstacle scan](src/robot_perception/robot_perception/obstacle_scan.py) projects depth observations into a planar scan. |
+| Localization and mapping | RTAB-Map RGB-D odometry estimates motion and publishes `/visual_odom`. RTAB-Map SLAM publishes `/map`. The localization chain is `map → vo_odom → base_link`. |
+| SEARCH | [Frontier evaluation](src/piracer_explore_core/src/frontier_eval_node.cpp) ranks boundaries between known and unknown map cells. The [SEARCH node](src/piracer_search/piracer_search/search_node.py) passes selected goals to Nav2, using Hybrid-A* and Regulated Pure Pursuit. |
+| Drive | Nav2 commands pass through the collision monitor to the [Ackermann adapter](src/piracer_gazebo_plugins/src/ackermann_twist_adapter.cpp), which uses the [physical calibration](src/piracer_state_manager/config/piracer_real_drive.yaml). [DriveOwner](src/piracer_state_manager/piracer_state_manager/drive_owner.py) checks command freshness and controls [motor and servo PWM](src/piracer_state_manager/piracer_state_manager/piracer_pwm.py). |
+| Visualization | The [RViz configuration](src/piracer_state_manager/config/piracer_real.rviz) displays the map, RGB, scan, path and frontiers. |
 
-| Gazebo classroom | Nav2 global costmap in RViz |
-| :---: | :---: |
-| ![Overhead view of the simulated classroom with four groups of tables and PiRacer near the center](docs/images/gazebo-classroom.png) | ![Global costmap showing areas of elevated cost around the same four groups of tables](docs/images/nav2-global-costmap.png) |
+ACQUIRE and FOLLOW code is present as shared project code. Physical FOLLOW and
+the combined physical SEARCH–ACQUIRE–FOLLOW sequence remain unvalidated.
+No detector model weights are distributed.
 
-*Screenshots from the same paused SEARCH run. The costmap shows how Nav2
-represents the classroom arrangement for planning.*
+## Build and inspect
 
-</details>
+The physical setup used Ubuntu 24.04 ARM64, ROS 2 Jazzy and the DepthAI ROS
+**v2** driver. A standard Jazzy installation can build the physical source
+packages. The complete launch also requires two specific overlays.
+See [dependencies and build instructions](docs/dependencies/README.md).
 
-## How it works
-
-- **Perception.** YOLO11n detects the suitcase in the RGB image. The depth
-  image and camera calibration give its 3D position. A separate depth
-  projection supplies obstacle observations.
-- **Mapping and navigation.** RTAB-Map estimates motion and builds an
-  occupancy map. Nav2 uses Smac Hybrid-A* and Regulated Pure Pursuit to
-  plan and execute forward motion.
-- **Robot behavior.** SEARCH explores boundaries between observed and unknown
-  space, using frontier ranking from
-  [m-explore-ros2](src/piracer_search/third_party/m-explore-ros2/README.md).
-  ACQUIRE confirms or reacquires the target. FOLLOW regulates distance and
-  heading directly and can use Nav2 to go around an obstacle. The State
-  Manager coordinates transitions between these behaviors.
-
-## What I built
-
-- [Behavior coordination](src/piracer_state_manager/piracer_state_manager/state_node.py).
-  I implemented the transition logic for SEARCH, ACQUIRE and FOLLOW, including
-  the handoff between behaviors that issue drive commands.
-- [RGB-D target localization](src/robot_perception/robot_perception/target_point.py).
-  I combined suitcase detections with depth to obtain a 3D target and select
-  the nearest valid observation.
-- [Direct following](src/piracer_state_manager/piracer_state_manager/follow_control.py)
-  and [obstacle detours](src/piracer_state_manager/piracer_state_manager/follow_node.py).
-  I implemented distance and steering control and integrated Nav2 for detours
-  when an obstacle blocks the direct path.
-
-## Build
-
-Use Ubuntu 22.04 with ROS 2 Humble and initialized `rosdep`.
+Start with the motor supply physically disconnected. With the project
+workspace and a compatible DepthAI v2 overlay sourced, the camera-only
+launch is the simplest hardware check:
 
 ```bash
-cd /path/to/Follow-Me-Piracer
-source /opt/ros/humble/setup.bash
-rosdep update
-rosdep install --from-paths src --ignore-src --rosdistro humble -y
-colcon build --symlink-install
-source install/setup.bash
+ros2 launch robot_perception oakd_lite.launch.py
 ```
 
-The detector needs OpenCV DNN with support for the exported YOLO11n model.
-OpenCV 4.13.0 loaded this model in the project environment. Ubuntu 22.04's
-OpenCV 4.5.4 failed to load an attention layer. Use an OpenCV build compatible
-with the Python environment used by ROS 2 and `cv_bridge`.
-
-## Preview without detector weights
-
-To see the classroom and the robot, start the base scene from the built
-workspace. This preview needs neither a detector model nor RTAB-Map at runtime.
+Check `/oak/rgb/image_rect` and `/oak/stereo/image_raw`. Stop this launch
+before using the integrated launch so the latter can open the same camera.
+With both required overlays installed, inspect mapping and SEARCH on a
+stationary robot with the dummy drive backend:
 
 ```bash
-ros2 launch robot_simulation piracer_sim_base.launch.py \
-  gui:=true start_paused:=true camera_viewer_enabled:=false \
-  visual_odometry_enabled:=false suitcase_control_gui:=false yolo_enabled:=false
+ros2 launch piracer_state_manager piracer_real.launch.py \
+  drive_owner_dummy:=true rviz:=true
 ```
 
-To inspect the live occupancy map, stop the base scene and start the
-standalone mapping launch instead. It starts the RGB-D camera, visual
-odometry and RTAB-Map with the detector disabled.
+The launch does not start the physical PWM owner. Keep the motor supply
+disconnected for this preview. The optional RViz window requires a display.
 
-```bash
-ros2 launch piracer_navigation slam_nav2.launch.py gui:=true nav2_autostart:=false
-```
+## Physical validation
 
-In another terminal with the workspace sourced, start RViz:
+The project recorded stationary mapping and visual odometry on the physical
+PiRacer. The example occupancy grid below is a raw RTAB-Map capture with 5 cm
+cells and no assumed free start zone. The 3D view uses two OAK-D Lite captures
+from before and after the robot was moved by hand.
 
-```bash
-rviz2 --ros-args -p use_sim_time:=true
-```
+| Physical occupancy grid | Physical RGB-D point cloud |
+| --- | --- |
+| ![RTAB-Map occupancy grid from a stationary physical test](docs/images/physical-occupancy-grid.png) | ![Point cloud reconstructed from two physical camera captures](docs/images/physical-rtabmap-cloud.png) |
 
-In RViz, set **Fixed Frame** to `map` and add a **Map** display on `/map`.
-The map expands as the robot sees new parts of the room. To inspect more
-than the initial view, send a slow forward command while the path is clear:
+These captures document the physical mapping subsystem. See
+[validation notes](docs/validation.md) for what was checked on this
+portfolio snapshot and the scope of earlier drive and SEARCH tests.
 
-```bash
-ros2 topic pub -r 10 /cmd_vel geometry_msgs/msg/Twist '{linear: {x: 0.05}}'
-```
+## Development and attribution
 
-Stop the publisher with **Ctrl+C**, then publish a zero command:
+OpenAI Codex assisted with coding, test generation, debugging,
+analysis and validation. The project author directed and reviewed the
+engineering work. This portfolio contains a representative test suite.
+The extended development history and regression suite are maintained
+separately.
 
-```bash
-ros2 topic pub --once /cmd_vel geometry_msgs/msg/Twist '{}'
-```
-
-This preview runs without the SEARCH, ACQUIRE and FOLLOW behaviors. Use
-the full simulation below to try suitcase following.
-
-### Recorded mapping run
-
-On 10 November 2026, I drove PiRacer manually in Gazebo Classic with ROS 2 Humble,
-with YOLO disabled and Nav2 autostart turned off. RTAB-Map updated the 2D
-occupancy grid on `/map`, which I inspected in RViz.
-Source revision used for the run: `692d7c133513cdfd49755a13bf65292669dde7aa` (preserved in the development history).
-
-![RTAB-Map occupancy grid in RViz after a manual PiRacer drive](docs/images/rviz-occupancy-grid.png)
-
-## Run the full simulation
-
-Obtain the fine-tuned single-class YOLO11n suitcase model (`best.onnx`) from
-the project author. Git and the build do not download the weights. The default
-COCO YOLO11n model uses a different class layout from the full simulation
-profile. The FT01 model used here has this SHA-256 checksum:
-
-```text
-3556781d1c06c667a4b2f97f6fe4a028534302544946c8474bdabb74be7d5f82
-```
-
-```bash
-ros2 launch piracer_state_manager piracer_sim.launch.py \
-  yolo_model_path:="/absolute/path/to/best.onnx" \
-  follow_publish_cmd_vel:=true
-```
-
-Gazebo starts paused. Press Play to start simulation time. SEARCH starts
-after receiving fresh detector messages. The explicit `follow_publish_cmd_vel`
-option enables drive commands from FOLLOW. SEARCH and ACQUIRE can still
-issue Nav2 goals with that option disabled.
-
-## Development and testing
-
-OpenAI Codex assisted with software development, test generation, debugging
-and validation under the direction of the project author. The author supervised
-engineering decisions, experimental procedures and interpretation of results.
-
-This portfolio contains a representative test suite. The complete development
-history and extended regression suite are maintained separately.
-
-GitHub Actions runs tests of the behavior state machine, FOLLOW controller,
-command ownership, target selection and RGB-D geometry. The suite also includes
-C++ checks of frontier search and simulated Ackermann braking, which require
-the ROS 2 workspace build. These checks do not replace a Gazebo or hardware run.
-
-After building and sourcing the workspace, run the retained Python tests with
-`python3 -m pytest -q src/piracer_state_manager/test src/robot_perception/test`.
-The two C++ tests are registered with their ROS packages and can be run with
-`colcon test --packages-select piracer_explore_core robot_description`, followed
-by `colcon test-result --verbose`.
-
-## Package guides
-
-[Simulation](src/robot_simulation/README.md),
-[navigation](src/piracer_navigation/README.md),
-[perception](src/robot_perception/README.md) and the
-[State Manager](src/piracer_state_manager/README.md).
+[Licenses and media provenance](docs/attribution.md)

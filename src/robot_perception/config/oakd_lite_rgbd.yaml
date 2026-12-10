@@ -1,0 +1,32 @@
+/oak:
+  ros__parameters:
+    use_sim_time: false
+
+    camera:
+      i_pipeline_type: RGBD
+      i_nn_type: none
+      i_enable_imu: true
+      i_enable_ir: false
+
+    rgb:
+      i_resolution: '1080P'
+      i_fps: 10.0
+      i_output_isp: true
+      i_set_isp_scale: true
+      i_isp_num: 2
+      i_isp_den: 5
+
+    left:
+      i_resolution: '480P'
+      i_fps: 10.0
+
+    right:
+      i_resolution: '480P'
+      i_fps: 10.0
+
+    stereo:
+      i_fps: 10.0
+      i_subpixel: true
+      i_align_depth: true
+      i_board_socket_id: 0
+      i_publish_topic: true

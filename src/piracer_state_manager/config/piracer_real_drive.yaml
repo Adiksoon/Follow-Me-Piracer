@@ -1,0 +1,66 @@
+collision_monitor:
+  ros__parameters:
+    use_sim_time: false
+    base_frame_id: base_link
+    odom_frame_id: vo_odom
+    cmd_vel_in_topic: /cmd_vel_nav
+    cmd_vel_out_topic: /piracer/cmd_vel_safe
+    enable_stamped_cmd_vel: false
+    transform_tolerance: 0.20
+    source_timeout: 0.30
+    base_shift_correction: false
+    stop_pub_timeout: 2.0
+    polygons: [LiveCorridor, ZoneCorridor]
+    LiveCorridor:
+      type: polygon
+      points: "[[-0.023, -0.1115], [2.249, -0.1115], [2.249, 0.1115], [-0.023, 0.1115]]"
+      action_type: stop
+      min_points: 4
+      visualize: false
+      enabled: false
+    ZoneCorridor:
+      type: polygon
+      points: "[[0.279, -0.1415], [0.879, -0.1415], [0.879, 0.1415], [0.279, 0.1415]]"
+      action_type: stop
+      min_points: 1
+      visualize: false
+      enabled: false
+    observation_sources: [live_scan, zone_map]
+    live_scan:
+      type: scan
+      topic: /piracer/obstacle_scan
+      enabled: false
+    zone_map:
+      type: pointcloud
+      topic: /piracer/search/corridor_veto
+      min_height: 0.0
+      max_height: 0.5
+      enabled: false
+
+obstacle_scan_node:
+  ros__parameters:
+    use_sim_time: false
+    scan_time: 0.1
+    min_height: 0.03
+    max_height: 0.5
+    floor_plane: [0.034594089734864296, 0.02309578814942003, -0.030910570440928514]
+    # [distance below the plane, distance above the plane], meters
+    # The 2026-11-13 floor hit was 0.226 mm beyond the old lower edge.
+    # Half of the observed local depth step projects to 0.453 mm on this ray.
+    # The 0.5 mm margin is capture-specific. Stereo and geometry effects remain unresolved.
+    floor_band_m: [0.0085, 0.005]
+
+ackermann_twist_adapter:
+  ros__parameters:
+    physical_output: true
+    command_timeout_s: 0.12
+    # Full-scale command and PWM duty. This ratio defines nominal scaling.
+    physical_speed_mps: 0.20
+    physical_duty: 0.25
+    physical_min_duty: 0.10
+    # Signed curvature in m^-1 from the manual floor trials at 10% PWM.
+    left_curvature: 1.0579588
+    right_curvature: -1.1568418
+    left_us: 550.0
+    center_us: 850.0
+    right_us: 1150.0

@@ -8,8 +8,11 @@ from sensor_msgs.msg import LaserScan
 
 
 def depth_obstacle_scan(image, info, transform, bridge=None,
-                        min_height=0.03, max_height=0.5):
+                        min_height=0.03, max_height=0.5, scan_time=1/30, *,
+                        floor_plane=None, floor_band_m=(0.0, 0.0)):
     """Use the image stamp and static camera extrinsics; UNKNOWN bins stay infinite."""
+    if not math.isfinite(scan_time) or scan_time <= 0:
+        raise ValueError("scan_time must be finite and positive")
     if (image.header != info.header or image.width != info.width
             or image.height != info.height or image.width <= 0 or image.height <= 0
             or image.encoding not in ("32FC1", "16UC1")):
@@ -49,13 +52,27 @@ def depth_obstacle_scan(image, info, transform, bridge=None,
     distance = np.hypot(points[:, 0], points[:, 1])
     obstacle = ((points[:, 0] > 0) & (points[:, 2] >= min_height)
                 & (points[:, 2] <= max_height) & (distance >= .05) & (distance <= 3.))
+    below_m, above_m = floor_band_m
+    if not all(math.isfinite(bound) and bound >= 0 for bound in (below_m, above_m)):
+        raise ValueError("floor band bounds must be nonnegative and finite")
+    if below_m > 0 or above_m > 0:
+        if floor_plane is None:
+            raise ValueError("a floor plane is required when the band is enabled")
+        a, b, c = floor_plane
+        if not all(map(math.isfinite, (a, b, c))):
+            raise ValueError("floor plane coefficients must be finite")
+        # Reject only the inclusive band around the plane in base_link.
+        # Keep the original height bounds and the same XY projection.
+        x_m, y_m, z_m = points.T
+        distance_to_floor = (z_m - a*x_m - b*y_m - c) / math.hypot(1.0, a, b)
+        obstacle &= (distance_to_floor < -below_m) | (distance_to_floor > above_m)
     scan = LaserScan()
     scan.header.stamp = image.header.stamp
     scan.header.frame_id = "base_link"
     scan.angle_min = -math.pi/2
     scan.angle_max = math.pi/2
     scan.angle_increment = math.pi/180
-    scan.scan_time = 1/30
+    scan.scan_time = float(scan_time)
     scan.range_min, scan.range_max = .05, 3.
     ranges = np.full(181, np.inf, dtype=np.float32)
     angles = np.arctan2(points[obstacle, 1], points[obstacle, 0])

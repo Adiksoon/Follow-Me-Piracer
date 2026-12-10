@@ -29,6 +29,12 @@ from std_msgs.msg import String
 from tf2_ros import Buffer
 from visualization_msgs.msg import MarkerArray
 
+from .observation_goal import (
+    frontier_goal_points,
+    observation_candidates,
+    path_reaches_frontier,
+    path_reaches_observation,
+)
 from .search_markers import _candidate_markers, _stale_marker_deletions
 from .tf_timing import SearchTfReceiver
 
@@ -60,6 +66,8 @@ class SearchNode(Node):
         self.declare_parameter("start_stop_service", "/search/enable")
         self.declare_parameter("navigate_to_pose_action", "/navigate_to_pose")
         self.declare_parameter("behavior_tree", "")
+        self.declare_parameter("observation_turning_radius", 0.0)
+        self.declare_parameter("preflight_frontier_goals", False)
         self.declare_parameter("base_frame", "base_link")
         self.declare_parameter("marker_topic", "/piracer/frontier_markers")
         self.declare_parameter("odom_info_topic", "/visual_vo/odom_info_lite")
@@ -112,6 +120,22 @@ class SearchNode(Node):
             self, NavigateToPose, self.get_parameter("navigate_to_pose_action").value,
             callback_group=self._search_callback_group,
         )
+        self._observation_radius = self.get_parameter("observation_turning_radius").value
+        self._preflight_frontier_goals = self.get_parameter("preflight_frontier_goals").value
+        self._observation_planner = None
+        self._observation_plan = None
+        self._observation_context = None
+        self._observation_robot_xy = None
+        self._observation_rejected = set()
+        self._observation_no_path_reported = False
+        if self._preflight_frontier_goals or self._observation_radius > 0.0:
+            from nav2_msgs.action import ComputePathToPose
+
+            self._observation_goal_type = ComputePathToPose.Goal
+            self._observation_planner = ActionClient(
+                self, ComputePathToPose, "/compute_path_to_pose",
+                callback_group=self._search_callback_group,
+            )
         self._markers = self.create_publisher(
             MarkerArray, self.get_parameter("marker_topic").value, 10
         )
@@ -537,6 +561,11 @@ class SearchNode(Node):
 
     def _search_tick(self):
         self._drain_odom_info_snapshot()
+        pending = getattr(self, "_observation_plan", None)
+        if pending is not None and not self._observation_plan_current(pending):
+            self._observation_plan = None
+            if pending["handle"] is not None:
+                pending["handle"].cancel_goal_async()
         if not self._enabled or self._map is None:
             return
 
@@ -571,8 +600,11 @@ class SearchNode(Node):
 
     def _apply_search_result(self, result):
         """Only the Search callback consumes results and changes navigation state."""
+        self._update_navigation_goal(result)
         selected = self._selected_for_markers(result)
         self._publish_markers(result, selected)
+
+    def _update_navigation_goal(self, result):
         if not self._enabled or result["status"] != "RECOMMENDATION_AVAILABLE":
             return
         if any(goal.get("localization_invalidated") for goal in self._owned_goals.values()):
@@ -584,6 +616,9 @@ class SearchNode(Node):
         if not behavior_tree:
             self.get_logger().warning("Search has no NavigateToPose behavior_tree configured")
             return
+        if getattr(self, "_observation_planner", None) is not None:
+            self._plan_observation_candidate(result, behavior_tree)
+            return
         candidate = self._next_ranked_candidate(result)
         if candidate is None:
             return
@@ -594,10 +629,193 @@ class SearchNode(Node):
             return
         self._send_goal(candidate, behavior_tree)
 
+    def _observation_plan_current(self, pending):
+        return (
+            self._observation_plan is pending and self._enabled and self._map is not None
+            and pending["map_stamp"] == self._stamp_ns(self._map)
+            and pending["frame"] == self._map.header.frame_id
+            and pending["epoch"] == self._search_epoch
+            and pending["localization"] == self._localization_generation
+            and time.monotonic_ns() < pending["deadline_ns"]
+        )
+
+    def _plan_observation_candidate(self, result, behavior_tree):
+        if self._observation_plan is not None or not self._observation_planner.server_is_ready():
+            return
+        frame = self._map.header.frame_id
+        robot_pose = self._localization_pose(frame)
+        if robot_pose is None:
+            return
+        stamp = self._stamp_ns(self._map)
+        context = (self._search_epoch, stamp)
+        if (context != self._observation_context
+                or math.dist(robot_pose[:2], self._observation_robot_xy) > 0.10):
+            self._observation_context = context
+            self._observation_robot_xy = robot_pose[:2]
+            self._observation_rejected.clear()
+            self._observation_no_path_reported = False
+        current = self._owned_goals.get(self._current_goal_token)
+        frontier_mode = getattr(self, "_preflight_frontier_goals", False)
+        if frontier_mode and current is not None and current["state"] == "pending":
+            return
+        for candidate in self._ranked_candidates(result):
+            if self._is_blacklisted(candidate):
+                continue
+            if current is not None and self._same_point(current["candidate"], candidate):
+                self._update_progress(current, candidate)
+                return
+            resolution = self._map.info.resolution
+            if frontier_mode:
+                poses = frontier_goal_points(candidate, robot_pose[:2], resolution)
+                goal_field = "frontier_goal_xy"
+            else:
+                poses = observation_candidates(
+                    self._map, candidate.get("frontiers_world", ()), robot_pose, self._observation_radius,
+                )
+                goal_field = "observation_xy"
+            for pose in poses:
+                if frontier_mode:
+                    # Frontier IDs are regenerated in rank order, so reject by target coordinates.
+                    key = (round(pose[0], 6), round(pose[1], 6))
+                else:
+                    key = (candidate["id"], round(pose[0] / resolution), round(pose[1] / resolution))
+                if key in self._observation_rejected:
+                    continue
+                goal = self._observation_goal_type()
+                goal.goal.header.frame_id = frame
+                goal.goal.header.stamp = self.get_clock().now().to_msg()
+                goal.goal.pose.position.x, goal.goal.pose.position.y = pose[:2]
+                goal.goal.pose.orientation.w = 1.0
+                goal.planner_id = "SearchHybrid"
+                pending = {
+                    "candidate": {**candidate, goal_field: pose[:2]},
+                    "frame": frame, "map_stamp": stamp,
+                    "epoch": self._search_epoch, "localization": self._localization_generation,
+                    "deadline_ns": time.monotonic_ns() + 3_000_000_000,
+                    "behavior_tree": behavior_tree, "handle": None,
+                    "robot_xy": robot_pose[:2], "key": key,
+                }
+                if frontier_mode:
+                    pending["frontier_result"] = result
+                    self.get_logger().info(
+                        f"Checking frontier plan for {candidate['id']} at ({pose[0]:.3f}, {pose[1]:.3f})"
+                    )
+                self._observation_plan = pending
+                self._observation_rejected.add(key)
+                try:
+                    future = self._observation_planner.send_goal_async(goal)
+                except Exception as error:
+                    self._observation_plan = None
+                    if frontier_mode:
+                        self._observation_rejected.discard(key)
+                    label = "Frontier" if frontier_mode else "Observation"
+                    self.get_logger().warning(f"{label} planning request failed: {error}")
+                    return
+                future.add_done_callback(lambda completed: self._observation_plan_response(completed, pending))
+                return
+        if not self._observation_no_path_reported:
+            self._observation_no_path_reported = True
+            label = "frontier" if frontier_mode else "observation"
+            self.get_logger().info(f"No reachable {label} point on this planning map")
+
+    def _latest_frontier_plan_result(self, pending, robot_pose):
+        """Prefer an unconsumed fresh ranking over the ranking that requested preflight."""
+        result = getattr(self, "_latest_frontier_result", None)
+        if (result is not None and result.get("map_stamp_ns") == pending["map_stamp"]
+                and time.monotonic_ns() - result["_received_monotonic_ns"] <= 2_000_000_000
+                and isinstance(result.get("robot_xy"), list) and len(result["robot_xy"]) == 2
+                and math.dist(result["robot_xy"], robot_pose[:2]) <= 0.10):
+            return result
+        return pending["frontier_result"]
+
+    def _frontier_plan_still_ranked(self, result, pending, robot_pose):
+        if result is pending["frontier_result"]:
+            return True
+        current = self._owned_goals.get(self._current_goal_token)
+        for candidate in self._ranked_candidates(result):
+            if self._is_blacklisted(candidate):
+                continue
+            if self._same_point(candidate, pending["candidate"]):
+                return True
+            if current is not None and self._same_point(candidate, current["candidate"]):
+                return False
+            if any((round(x, 6), round(y, 6)) not in self._observation_rejected
+                   for x, y in frontier_goal_points(candidate, robot_pose[:2], self._map.info.resolution)):
+                return False
+        return False
+
+    def _observation_plan_response(self, future, pending):
+        try:
+            handle = future.result()
+        except Exception:
+            handle = None
+        if not self._observation_plan_current(pending):
+            if handle is not None and handle.accepted:
+                handle.cancel_goal_async()
+            return
+        if handle is None or not handle.accepted:
+            self._observation_plan = None
+            return
+        pending["handle"] = handle
+        handle.get_result_async().add_done_callback(
+            lambda completed: self._observation_plan_result(completed, pending)
+        )
+
+    def _observation_plan_result(self, future, pending):
+        if not self._observation_plan_current(pending):
+            return
+        try:
+            result = future.result()
+        except Exception:
+            result = None
+        robot_pose = self._localization_pose(pending["frame"])
+        admitted = (
+            self._observation_plan_current(pending) and robot_pose is not None
+            and math.dist(robot_pose[:2], pending["robot_xy"]) <= 0.10
+            and result is not None and result.status == GoalStatus.STATUS_SUCCEEDED
+            and getattr(result.result, "error_code", 0) == 0
+        )
+        self._observation_plan = None
+        candidate = pending["candidate"]
+        if "frontier_result" in pending:
+            self._complete_frontier_plan(result, admitted, robot_pose, pending)
+            return
+        if not admitted or not path_reaches_observation(
+            self._map, candidate["frontiers_world"], result.result.path, candidate["observation_xy"]
+        ):
+            self.get_logger().info(f"Rejected observation plan for {candidate['id']}")
+            return
+        x, y = candidate["observation_xy"]
+        self.get_logger().info(f"Admitted observation pose for {candidate['id']} at ({x:.3f}, {y:.3f})")
+        self._send_goal(candidate, pending["behavior_tree"])
+
+    def _complete_frontier_plan(self, result, admitted, robot_pose, pending):
+        candidate = pending["candidate"]
+        x, y = candidate["frontier_goal_xy"]
+        if not admitted or not path_reaches_frontier(self._map, result.result.path, (x, y)):
+            self.get_logger().info(f"Rejected frontier plan for {candidate['id']} at ({x:.3f}, {y:.3f})")
+            if (robot_pose is not None and pending["localization"] == self._localization_generation
+                    and math.dist(robot_pose[:2], pending["robot_xy"]) <= 0.10
+                    and self._action.server_is_ready()):
+                ranking = self._latest_frontier_plan_result(pending, robot_pose)
+                if time.monotonic_ns() - ranking.get("_received_monotonic_ns", 0) <= 2_000_000_000:
+                    self._plan_observation_candidate(ranking, pending["behavior_tree"])
+            return
+        ranking = self._latest_frontier_plan_result(pending, robot_pose)
+        if not self._frontier_plan_still_ranked(ranking, pending, robot_pose):
+            self._observation_rejected.discard(pending["key"])
+            return
+        if not self._action.server_is_ready() or not self._send_goal(candidate, pending["behavior_tree"]):
+            self._observation_rejected.discard(pending["key"])
+            return
+        self.get_logger().info(f"Admitted frontier point for {candidate['id']} at ({x:.3f}, {y:.3f})")
+
     def _selected_for_markers(self, result):
         current = self._latest_owned_goal()
         if current is not None:
             return current["candidate"]
+        if getattr(self, "_observation_planner", None) is not None:
+            return None
         return self._next_ranked_candidate(result)
 
     def _publish_markers(self, result, selected):
@@ -607,11 +825,12 @@ class SearchNode(Node):
         frame = self._map.header.frame_id or "map"
         current = self._latest_owned_goal()
         selected_frame = current.get("frame_id", frame) if current is not None else frame
+        goal_pose = current.get("goal_pose") if current is not None else None
         stamp = self.get_clock().now().to_msg()
         message = MarkerArray()
         message.markers = _candidate_markers(
             candidates, selected, frame, stamp, max_labels=6,
-            selected_frame=selected_frame,
+            selected_frame=selected_frame, goal_pose=goal_pose,
         )
         current_keys = {
             (marker.ns, marker.id)
@@ -707,7 +926,9 @@ class SearchNode(Node):
         goal.pose.header.frame_id = self._map.header.frame_id
         now = self.get_clock().now()
         goal.pose.header.stamp = now.to_msg()
-        goal.pose.pose.position.x, goal.pose.pose.position.y = candidate["pose_world"][:2]
+        goal.pose.pose.position.x, goal.pose.pose.position.y = candidate.get(
+            "frontier_goal_xy", candidate.get("observation_xy", candidate["pose_world"][:2]),
+        )
         goal.pose.pose.position.z = 0.0
         goal.pose.pose.orientation.z = 0.0
         goal.pose.pose.orientation.w = 1.0
@@ -732,6 +953,7 @@ class SearchNode(Node):
         self._goal_active = True
         self._reset_progress(token, candidate)
         future = self._action.send_goal_async(goal)
+        goal_record["goal_pose"] = goal.pose
         stamp_sec, stamp_nanosec = divmod(int(now.nanoseconds), 1_000_000_000)
         self.get_logger().info(
             "Search goal submitted: "

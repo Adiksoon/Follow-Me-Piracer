@@ -3,7 +3,7 @@
 This read-only ROS 2 package records simulation signals as one JSON object per
 line. It does not change robot commands or the simulation launch.
 
-Build from the `symulacja/` workspace:
+Build from the repository root:
 
 ```bash
 source /opt/ros/humble/setup.bash
@@ -15,7 +15,7 @@ Start the simulation in one terminal, then record telemetry in another:
 
 ```bash
 ros2 launch simulation_telemetry telemetry.launch.py \
-  output_file:=verification/telemetry/run.jsonl
+  output_file:=telemetry.jsonl
 ```
 
 The recorder writes a sample every second by default. Samples include simulation

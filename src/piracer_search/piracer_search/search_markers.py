@@ -7,6 +7,7 @@ from visualization_msgs.msg import Marker
 
 
 MAX_DISPLAYED_CANDIDATES = 6
+SELECTED_GOAL_COLOR = (1.0, 0.72, 0.05, 1.0)
 
 
 def _score_diameters(candidates, minimum=0.08, maximum=0.35):
@@ -25,9 +26,10 @@ def _score_diameters(candidates, minimum=0.08, maximum=0.35):
 
 
 def _candidate_markers(
-    candidates, selected, map_frame, stamp, max_labels=10, selected_frame=None
+    candidates, selected, map_frame, stamp, max_labels=10, selected_frame=None,
+    goal_pose=None,
 ):
-    """Create markers for the six highest-scoring candidates and selected ring."""
+    """Create candidate, selected ring, and submitted goal heading markers."""
     markers = []
     ranked = sorted(
         enumerate(candidates), key=lambda item: (-item[1]["score"], item[0])
@@ -85,7 +87,7 @@ def _candidate_markers(
         ring.action = Marker.ADD
         ring.pose.orientation.w = 1.0
         ring.scale.x = 0.025
-        ring.color.r, ring.color.g, ring.color.b, ring.color.a = (1.0, 0.72, 0.05, 1.0)
+        ring.color.r, ring.color.g, ring.color.b, ring.color.a = SELECTED_GOAL_COLOR
         ring_radius = diameter / 2.0 + 0.045
         ring.pose.position.z = 0.045
         for point_index in range(33):
@@ -95,6 +97,24 @@ def _candidate_markers(
             point.y = y + ring_radius * math.sin(angle)
             ring.points.append(point)
         markers.append(ring)
+
+    if goal_pose is not None:
+        arrow = Marker()
+        arrow.header.frame_id = goal_pose.header.frame_id
+        arrow.header.stamp = stamp
+        arrow.ns = "selected_goal_heading"
+        arrow.id = 0
+        arrow.type = Marker.ARROW
+        arrow.action = Marker.ADD
+        arrow.pose.position.x = goal_pose.pose.position.x
+        arrow.pose.position.y = goal_pose.pose.position.y
+        # Keep the arrow visible from above the tallest candidate sphere.
+        arrow.pose.position.z = goal_pose.pose.position.z + 0.40
+        arrow.pose.orientation = goal_pose.pose.orientation
+        arrow.scale.x = 0.26
+        arrow.scale.y = arrow.scale.z = 0.055
+        arrow.color.r, arrow.color.g, arrow.color.b, arrow.color.a = SELECTED_GOAL_COLOR
+        markers.append(arrow)
     return markers
 
 

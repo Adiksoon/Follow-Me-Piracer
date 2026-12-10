@@ -1,0 +1,97 @@
+Panels:
+  - Class: rviz_common/Displays
+    Name: Displays
+Visualization Manager:
+  Class: ""
+  Enabled: true
+  Global Options:
+    Fixed Frame: map
+    Background Color: 48; 48; 48
+    Frame Rate: 15
+  Displays:
+    - Class: rviz_default_plugins/Grid
+      Name: Meter grid
+      Enabled: true
+      Cell Size: 1
+      Plane Cell Count: 12
+    - Class: rviz_default_plugins/Map
+      Name: Nav2 map
+      Enabled: true
+      Alpha: 0.7
+      Draw Behind: true
+      Topic:
+        Value: /nav2/map
+        Reliability Policy: Reliable
+        Durability Policy: Transient Local
+    - Class: rviz_default_plugins/Map
+      Name: OctoMap reference
+      Enabled: false
+      Alpha: 0.7
+      Draw Behind: true
+      Topic:
+        Value: /octomap_grid
+        Reliability Policy: Reliable
+        Durability Policy: Transient Local
+    - Class: rviz_default_plugins/TF
+      Name: Robot pose
+      Enabled: true
+      Show Arrows: false
+      Show Axes: true
+      Show Names: true
+      Frames:
+        All Enabled: false
+        base_link:
+          Value: true
+        map:
+          Value: true
+        vo_odom:
+          Value: true
+    - Class: rviz_default_plugins/LaserScan
+      Name: Obstacle scan
+      Enabled: true
+      Style: Flat Squares
+      Size (m): 0.03
+      Color Transformer: FlatColor
+      Color: 255; 110; 85
+      Decay Time: 0
+      Topic:
+        Value: /piracer/obstacle_scan
+        Reliability Policy: Best Effort
+        Durability Policy: Volatile
+    - Class: rviz_default_plugins/MarkerArray
+      Name: SEARCH frontiers
+      Enabled: true
+      Topic:
+        Value: /piracer/frontier_markers
+        Reliability Policy: Reliable
+        Durability Policy: Volatile
+    - Class: rviz_default_plugins/Path
+      Name: Nav2 path
+      Enabled: true
+      Color: 40; 200; 210
+      Line Style: Billboards
+      Line Width: 0.03
+      Topic:
+        Value: /plan
+        Reliability Policy: Reliable
+        Durability Policy: Volatile
+    - Class: rviz_default_plugins/Image
+      Name: RGB OAK-D Lite
+      Enabled: true
+      Normalize Range: false
+      Topic:
+        Value: /oak/rgb/image_rect
+        Depth: 1
+        Reliability Policy: Best Effort
+        Durability Policy: Volatile
+  Tools:
+    - Class: rviz_default_plugins/MoveCamera
+    - Class: rviz_default_plugins/Select
+    - Class: rviz_default_plugins/FocusCamera
+  Views:
+    Current:
+      Class: rviz_default_plugins/TopDownOrtho
+      Scale: 75
+Window Geometry:
+  Width: 1250
+  Height: 740

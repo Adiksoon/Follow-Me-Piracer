@@ -26,5 +26,8 @@ The disable service reports success after every Search-owned request is
 rejected or has a terminal result, so the State Manager can wait before
 starting ACQUIRE.
 
-The portfolio includes a C++ unit test for the upstream frontier search core.
-The full development regression suite is maintained separately.
+The offline regression suite can be run from the workspace root:
+
+    python3 -m pytest -q src/piracer_search/test src/piracer_state_manager/test src/piracer_navigation/test
+
+No live Nav2, Gazebo, RViz, or robot behavior is established by offline tests.

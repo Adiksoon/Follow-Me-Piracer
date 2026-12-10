@@ -11,7 +11,7 @@ setup(
         ("share/ament_index/resource_index/packages", ["resource/" + package_name]),
         ("share/" + package_name, ["package.xml"]),
         ("share/" + package_name + "/launch", glob("launch/*.launch.py")),
-        ("share/" + package_name + "/config", glob("config/*.yaml")),
+        ("share/" + package_name + "/config", glob("config/*.yaml") + glob("config/*.rviz")),
     ],
     install_requires=["setuptools"],
     zip_safe=True,
@@ -24,6 +24,7 @@ setup(
             "state_manager_node = piracer_state_manager.state_node:main",
             "acquire_node = piracer_state_manager.acquire_node:main",
             "follow_node = piracer_state_manager.follow_node:main",
+            "drive_owner_dummy = piracer_state_manager.drive_owner:main",
         ]
     },
 )
