@@ -142,8 +142,8 @@ OpenAI Codex assisted with software development, test generation, debugging
 and validation. The project author directed the engineering decisions,
 experimental procedures and interpretation of results.
 
-This portfolio contains a representative test suite. The complete development
-history and extended regression suite are maintained separately.
+This thesis source repository contains a representative test suite. The full
+development history and extended regression suite are maintained separately.
 
 GitHub Actions runs tests of the behavior state machine, FOLLOW controller,
 command ownership, target selection and RGB-D geometry. The suite also includes

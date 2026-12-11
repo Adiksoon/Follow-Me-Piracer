@@ -1106,7 +1106,6 @@ class PiracerFollowNode(Node):
             self.get_logger().warning(f"FOLLOW_NAV2 localization TF rejected: {error}")
             return
 
-        target_map = None
         try:
             target_map = self._tf_buffer.transform(self._latest_target_point, "map")
             target_map_xy = (float(target_map.point.x), float(target_map.point.y))
@@ -1473,6 +1472,12 @@ class PiracerFollowNode(Node):
             return "AVOIDING"
         return "DIRECT"
 
+    def _handle_control_error(self, error, reason, outcome, ros_time_stalled,
+                              now_ns, monotonic_now):
+        self.get_logger().debug(f"Follow stopped for invalid target or TF: {error}")
+        self._stop_for_input_error(reason)
+        self._record_cycle(outcome, ros_time_stalled, now_ns, monotonic_now)
+
     def _control_cycle(self):
         monotonic_now = time.monotonic()
         self._cycle_counts["timer_calls"] += 1
@@ -1539,14 +1544,16 @@ class PiracerFollowNode(Node):
             # Transform at the image/point timestamp, not at the latest TF.
             target = self._tf_buffer.transform(self._latest_target_point, base_frame)
         except TransformException as exc:
-            self.get_logger().debug(f"Follow stopped for invalid target or TF: {exc}")
-            self._stop_for_input_error("target_tf_error")
-            self._record_cycle("tf_error", ros_time_stalled, now_ns, monotonic_now)
+            self._handle_control_error(
+                exc, "target_tf_error", "tf_error", ros_time_stalled,
+                now_ns, monotonic_now,
+            )
             return
         except (ValueError, TypeError) as exc:
-            self.get_logger().debug(f"Follow stopped for invalid target or TF: {exc}")
-            self._stop_for_input_error("invalid_target")
-            self._record_cycle("invalid_target", ros_time_stalled, now_ns, monotonic_now)
+            self._handle_control_error(
+                exc, "invalid_target", "invalid_target", ros_time_stalled,
+                now_ns, monotonic_now,
+            )
             return
 
         try:
@@ -1564,9 +1571,10 @@ class PiracerFollowNode(Node):
             else:
                 command = self._controller.update(x_m, y_m)
         except (ValueError, TypeError) as exc:
-            self.get_logger().debug(f"Follow stopped for invalid target or TF: {exc}")
-            self._stop_for_input_error("invalid_target")
-            self._record_cycle("invalid_target", ros_time_stalled, now_ns, monotonic_now)
+            self._handle_control_error(
+                exc, "invalid_target", "invalid_target", ros_time_stalled,
+                now_ns, monotonic_now,
+            )
             return
 
         if self._follow_nav2_avoidance:

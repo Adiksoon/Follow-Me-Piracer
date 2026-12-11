@@ -26,5 +26,5 @@ The disable service reports success after every Search-owned request is
 rejected or has a terminal result, so the State Manager can wait before
 starting ACQUIRE.
 
-The portfolio includes a C++ unit test for the upstream frontier search core.
+The thesis source includes a C++ unit test for the upstream frontier search core.
 The full development regression suite is maintained separately.
