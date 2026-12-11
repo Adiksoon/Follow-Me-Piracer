@@ -1,8 +1,6 @@
-# `robot_perception` - CP-00D.1 YOLO11n ONNX
+# `robot_perception` – YOLO11n ONNX
 
-This is an independent perception package in the canonical `symulacja/`
-workspace. Its source was written there and does not copy or adapt code from
-the historical `ros2_ws/` workspace.
+This package provides YOLO11n inference, RGB-D target localization and obstacle scanning for the simulation.
 
 ## Runtime path
 

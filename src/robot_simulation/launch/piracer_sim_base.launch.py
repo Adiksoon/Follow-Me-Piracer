@@ -128,10 +128,8 @@ def _build_simulation(context):
                     f"YOLOX Python environment was not found at {gpu_python}"
                 )
             if not model_path:
-                model_path = os.path.join(
-                    perception_share,
-                    "models",
-                    "object_detection_yolox_m_20260918.onnx",
+                raise RuntimeError(
+                    "Set yolo_model_path to a YOLOX model file; model weights are not included"
                 )
             yolo_nodes.append(Node(
                 package="robot_perception",
@@ -165,12 +163,8 @@ def _build_simulation(context):
                     yolo_node_parameters.append({"model_path": model_path})
             else:
                 if not model_path:
-                    model_path = os.path.join(
-                        workspace_root,
-                        "verification",
-                        "yolo11n_same_frame_20261008",
-                        "weights",
-                        "yolo11n.onnx",
+                    raise RuntimeError(
+                        "Set yolo_model_path or provide model_path in yolo_params_file"
                     )
                 if not os.path.isfile(model_path):
                     raise RuntimeError(f"YOLO11n ONNX model was not found at {model_path}")

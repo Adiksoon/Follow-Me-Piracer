@@ -1,75 +1,43 @@
-# Opis modelu PiRacer
+# PiRacer robot description
 
-Pakiet `robot_description` zawiera opis URDF/Xacro modelu, siatki wizualne i
-teksty licencji. Nie uruchamia własnych węzłów. Pakiet `robot_simulation`
-składa symulację Gazebo, rozwija Xacro i spawnuje model.
+`robot_description` contains the URDF/Xacro model, visual meshes and their
+license notices. `robot_simulation` expands the Xacro and spawns the model.
 
-## Zawartość modelu
+## Model and assets
 
-- `urdf/piracer.urdf.xacro` opisuje podwozie PiRacera, koła, skręt i ramy
-  sensorów.
-- `meshes/` zawiera siedem upstreamowych siatek STL: `board`, `chassis`,
-  `cover`, `disk`, `motor`, `rpi` i `tire`.
-- `third_party_licenses/` zawiera oryginalny tekst licencji użytych zasobów.
-- Opcjonalna kamera RGB-D jest przybliżeniem renderowanym przez Gazebo. Nie
-  symuluje pomiaru stereo OAK-D ani fizycznego montażu kamery. Xacro domyślnie
-  jej nie dołącza; główny launch ustawia `camera_enabled:=true` domyślnie.
-  Obrazy są publikowane w przestrzeni `/sim_camera`.
+- `urdf/piracer.urdf.xacro` describes the chassis, wheels, steering joints and sensor frames.
+- `meshes/` contains seven upstream STL meshes: board, chassis, cover, disk, motor, Raspberry Pi and tire.
+- `third_party_licenses/` retains the source notices and licenses.
+- The optional Gazebo RGB-D camera is a rendered approximation. It does not simulate OAK-D stereo depth or the physical camera mount. The Xacro does not add it by default; the main simulation launch enables it. Images use `/sim_camera` topics.
 
-Pojazd i siedem siatek pochodzą z
+The vehicle and meshes originate from Sujong Ha's
 [`PiRacer-Gazebo-Simulation`](https://github.com/lalywr2000/PiRacer-Gazebo-Simulation)
-autorstwa Sujong Ha, z licencją MIT i przypiętym commitem
-`db9f49c85e4417ec3566d0d87702f49febbd3ee1`. Lokalny tekst licencji znajduje
-się w `third_party_licenses/PiRacer-Gazebo-Simulation-MIT.txt`.
+repository at commit `db9f49c85e4417ec3566d0d87702f49febbd3ee1`. Its MIT
+license is included in `third_party_licenses/PiRacer-Gazebo-Simulation-MIT.txt`.
 
-## Napęd w bieżącym Xacro
+## Drive plugin
 
-Bieżący plik modelu używa upstreamowego pluginu ROS Humble
-`gazebo_ros_ackermann_drive` z pakietu `gazebo_plugins`. Plugin steruje
-czterema kołami jezdnymi i dwoma przegubami skrętu. Przyjmuje komendę
-`/piracer/ackermann_cmd_vel`; launch symulacji uruchamia
-`ackermann_twist_adapter`, który przekształca standardową komendę
-`/cmd_vel` na format Ackermanna i publikuje wynik na
-`/piracer/ackermann_cmd_vel`.
+The current Xacro loads the local `libpiracer_ackermann_drive.so` library,
+based on ROS Humble `gazebo_ros_ackermann_drive`. The launch starts
+`ackermann_twist_adapter`, which maps standard `/cmd_vel` commands to the
+plugin's `/piracer/ackermann_cmd_vel` topic. The Xacro sets a maximum speed of
+`0.20 m/s` and steering angle of `0.554 rad`; the mechanical steering joints
+have separate limits of `±0.785398 rad` (`±45°`). The initial PID values have
+not been validated in runtime. The plugin does not publish odometry or TF.
 
-Ustawienia Xacro ograniczają prędkość do `0.20 m/s`, a kąt zadanego skrętu
-pluginu do `0.554 rad`. Mechaniczne granice przegubów skrętu wynoszą osobno
-`+/-0.785398 rad` (`+/-45°`). Wartości PID są wstępne i nie zostały
-zweryfikowane w runtime. Plugin Ackermanna nie publikuje odometrii ani TF;
-odometryczna ścieżka symulacji jest konfigurowana osobno przez
-`robot_simulation`.
+The model's explicitly assigned masses total `1.018508 kg` in the expanded
+URDF. This is a model parameter, not a measured physical robot mass. At zero
+speed the plugin brakes the two rear wheels independently. After 0.5 s without
+a received command, it zeros the speed and steering targets using a monotonic
+clock and the next control update. This timeout does not guarantee a physical
+stop within 0.5 s and does not protect against a stalled physics update.
 
-Suma jawnie przypisanych mas w rozwiniętym bieżącym URDF wynosi `1.018508 kg`.
-To wartość wynikająca z parametrów modelu, a nie pomiar masy fizycznego
-PiRacera.
-
-Plugin napędu bazuje na `gazebo_ros_ackermann_drive` 3.9.0 (Apache-2.0).
-Lokalna biblioteka `libpiracer_ackermann_drive.so` zachowuje jazdę i skręt
-upstream. Przy zerowej komendzie hamuje każde tylne koło według jego własnej
-prędkości, aby odciążenie jednego koła nie wyłączało hamowania drugiego.
-Źródło, licencja i zakres zmiany: `third_party_licenses/gazebo_ackermann/`.
-
-Plugin zeruje cel prędkości i skrętu po ponad `0,5 s` od wejścia ostatniej
-komendy do callbacka i korzysta z powyższego hamowania. Mierzy ten czas zegarem
-monotonicznym, niezależnym od `/clock`; sprawdzenie wykonuje w następnym
-kroku sterowania. To chroni przed podtrzymywaniem starej komendy także wtedy,
-gdy zero wysłane przez adapter nie zostanie obsłużone w pluginie. Nie oznacza
-zatrzymania fizycznego w ciągu `0,5 s` ani ochrony przy zatrzymaniu fizyki lub
-blokadzie samej aktualizacji napędu.
-
-## Uruchomienie i zakres dowodów
-
-Domyślne polecenie uruchamiające model to:
+## Launch
 
 ```bash
 ros2 launch robot_simulation piracer_sim_base.launch.py
 ```
 
-Launch wybiera `sala_laboratoryjna_production.world` i domyślnie spawnuje
-pojazd na wysokości `z=0.019 m`. Szczegóły kompozycji symulacji należą do
-README pakietu `robot_simulation`.
-
-Raporty RUN48 i RUN49 dokumentują wcześniejsze, zapisane konfiguracje. Nie
-potwierdzają bieżącego Xacro z pluginem Ackermanna ani jego parametrów.
-Przytaczając te wyniki, należy podawać dokładną konfigurację z odpowiedniego
-raportu. Żaden z tych raportów nie kwalifikuje fizycznego pojazdu.
+The launch selects `sala_laboratoryjna_production.world` and spawns the robot
+at `z=0.019 m`. See the
+[`robot_simulation` guide](../robot_simulation/README.md) for the full graph.

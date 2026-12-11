@@ -46,19 +46,6 @@ represents the classroom arrangement for planning.*
   heading directly and can use Nav2 to go around an obstacle. The State
   Manager coordinates transitions between these behaviors.
 
-## What I built
-
-- [Behavior coordination](src/piracer_state_manager/piracer_state_manager/state_node.py).
-  I implemented the transition logic for SEARCH, ACQUIRE and FOLLOW, including
-  the handoff between behaviors that issue drive commands.
-- [RGB-D target localization](src/robot_perception/robot_perception/target_point.py).
-  I combined suitcase detections with depth to obtain a 3D target and select
-  the nearest valid observation.
-- [Direct following](src/piracer_state_manager/piracer_state_manager/follow_control.py)
-  and [obstacle detours](src/piracer_state_manager/piracer_state_manager/follow_node.py).
-  I implemented distance and steering control and integrated Nav2 for detours
-  when an obstacle blocks the direct path.
-
 ## Build
 
 Use Ubuntu 22.04 with ROS 2 Humble and initialized `rosdep`.
@@ -121,10 +108,9 @@ the full simulation below to try suitcase following.
 
 ### Recorded mapping run
 
-On 10 November 2026, I drove PiRacer manually in Gazebo Classic with ROS 2 Humble,
+A manual Gazebo Classic mapping run on 10 November 2026 used ROS 2 Humble,
 with YOLO disabled and Nav2 autostart turned off. RTAB-Map updated the 2D
-occupancy grid on `/map`, which I inspected in RViz.
-Source revision used for the run: `692d7c133513cdfd49755a13bf65292669dde7aa` (preserved in the development history).
+occupancy grid on `/map`, which was inspected in RViz.
 
 ![RTAB-Map occupancy grid in RViz after a manual PiRacer drive](docs/images/rviz-occupancy-grid.png)
 
@@ -153,8 +139,8 @@ issue Nav2 goals with that option disabled.
 ## Development and testing
 
 OpenAI Codex assisted with software development, test generation, debugging
-and validation under the direction of the project author. The author supervised
-engineering decisions, experimental procedures and interpretation of results.
+and validation. The project author directed the engineering decisions,
+experimental procedures and interpretation of results.
 
 This portfolio contains a representative test suite. The complete development
 history and extended regression suite are maintained separately.

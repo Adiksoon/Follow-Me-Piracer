@@ -54,12 +54,6 @@ cloud. The stationary D1 trial was inconclusive, and RUN09 missed the
 50 mm p95 XY accuracy criterion. VO accuracy and hardware readiness remain
 unqualified by these runs.
 
-The complete D0/D1/R9 notes, old TF setup and report paths are preserved at
-the reviewed baseline.
-
-```bash
-git show 4fe02eb04b43ea93edb3e44d7d63a8adb7d3dc5f:src/piracer_navigation/README.md
-```
 
 This launch uses the upstream RTAB-Map wrapper and its mapping executable
 directly. The historical integration used RTAB-Map Humble 0.23.7,

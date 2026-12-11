@@ -3,7 +3,7 @@
   <name>simulation_assets</name>
   <version>0.1.0</version>
   <description>Simulation assets with source provenance and runtime meshes.</description>
-  <maintainer email="todo-author-input@example.invalid">TODO:AUTHOR_INPUT</maintainer>
+  <maintainer email="157281778+Adiksoon@users.noreply.github.com">Adiksoon</maintainer>
   <license>CC-BY-4.0</license>
 
   <buildtool_depend>ament_cmake</buildtool_depend>

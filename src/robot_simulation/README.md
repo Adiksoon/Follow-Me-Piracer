@@ -61,11 +61,6 @@ through Nav2. To disable all behaviors, call `/piracer/state/enable` with
 its motion checks pass. See the [State Manager guide](../piracer_state_manager/README.md)
 for behavior transitions, command ownership and detector weights.
 
-## DATA-01 dataset tools
-
-The historical dataset generator and capture inputs are kept outside this
-public checkout. They are not required to build or run the simulation.
-
 ## Production classroom scene details
 
 The production classroom scene now has three closed, divided windows with

@@ -11,7 +11,7 @@ the vendored `FrontierSearch` implementation from
 The adapter uses `potential_scale=3.0`, `gain_scale=1.0`, sends the selected
 cluster centroid in the map frame with yaw 0, and does not add a footprint
 search or local path planner. Original upstream source notices and BSD license
-are retained in `piracer_explore_core/third_party/m-explore-ros2`.
+are retained in [`piracer_explore_core/third_party/m-explore-ros2`](../piracer_explore_core/third_party/m-explore-ros2/).
 
 Search follows the upstream ranked frontier selection. It sends a changed top
 centroid while an earlier Search goal can still be active; a centroid within

@@ -22,8 +22,8 @@ setup(
     ],
     install_requires=["setuptools"],
     zip_safe=True,
-    maintainer="TODO:AUTHOR_INPUT",
-    maintainer_email="todo-author-input@example.invalid",
+    maintainer="Adiksoon",
+    maintainer_email="157281778+Adiksoon@users.noreply.github.com",
     description="Minimal PiRacer RGB-D mapping and Nav2 integration.",
     license="MIT",
 )

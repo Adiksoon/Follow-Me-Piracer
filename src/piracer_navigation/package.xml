@@ -3,7 +3,7 @@
   <name>piracer_navigation</name>
   <version>0.1.0</version>
   <description>Minimal PiRacer RGB-D mapping and Nav2 integration.</description>
-  <maintainer email="todo-author-input@example.invalid">TODO:AUTHOR_INPUT</maintainer>
+  <maintainer email="157281778+Adiksoon@users.noreply.github.com">Adiksoon</maintainer>
   <license>MIT</license>
 
   <buildtool_depend>python3-setuptools</buildtool_depend>

@@ -3,7 +3,7 @@
 This read-only ROS 2 package records simulation signals as one JSON object per
 line. It does not change robot commands or the simulation launch.
 
-Build from the `symulacja/` workspace:
+Build from the repository root:
 
 ```bash
 source /opt/ros/humble/setup.bash

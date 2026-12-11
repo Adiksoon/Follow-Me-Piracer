@@ -17,18 +17,21 @@ class FrontierEvalNode final : public rclcpp::Node
 public:
   FrontierEvalNode() : Node("piracer_explore_frontier_core")
   {
-    map_topic_ = declare_parameter<std::string>("map_topic", "/nav2/map");
-    pose_topic_ = declare_parameter<std::string>("pose_topic", "/piracer/search/robot_pose");
-    result_topic_ = declare_parameter<std::string>("result_topic", "/piracer/search/frontiers");
+    const auto map_topic =
+      declare_parameter<std::string>("map_topic", "/nav2/map");
+    const auto pose_topic =
+      declare_parameter<std::string>("pose_topic", "/piracer/search/robot_pose");
+    const auto result_topic =
+      declare_parameter<std::string>("result_topic", "/piracer/search/frontiers");
     potential_scale_ = declare_parameter<double>("potential_scale", 3.0);
     gain_scale_ = declare_parameter<double>("gain_scale", 1.0);
     min_frontier_size_ = declare_parameter<double>("min_frontier_size", 0.5);
-    result_pub_ = create_publisher<std_msgs::msg::String>(result_topic_, 10);
+    result_pub_ = create_publisher<std_msgs::msg::String>(result_topic, 10);
     map_sub_ = create_subscription<nav_msgs::msg::OccupancyGrid>(
-      map_topic_, rclcpp::QoS(1).transient_local().reliable(),
+      map_topic, rclcpp::QoS(1).transient_local().reliable(),
       [this](nav_msgs::msg::OccupancyGrid::ConstSharedPtr msg) { map_ = msg; });
     pose_sub_ = create_subscription<geometry_msgs::msg::PoseStamped>(
-      pose_topic_, rclcpp::QoS(10),
+      pose_topic, rclcpp::QoS(10),
       [this](geometry_msgs::msg::PoseStamped::ConstSharedPtr msg) { evaluate(*msg); });
   }
 
@@ -116,7 +119,6 @@ private:
     return static_cast<int64_t>(stamp.sec) * 1000000000LL + stamp.nanosec;
   }
 
-  std::string map_topic_, pose_topic_, result_topic_;
   double potential_scale_, gain_scale_, min_frontier_size_;
   nav_msgs::msg::OccupancyGrid::ConstSharedPtr map_;
   rclcpp::Subscription<nav_msgs::msg::OccupancyGrid>::SharedPtr map_sub_;
