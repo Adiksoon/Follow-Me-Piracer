@@ -1,4 +1,4 @@
-name: Physical portfolio offline tests
+name: Physical thesis source offline tests
 
 on:
   push:

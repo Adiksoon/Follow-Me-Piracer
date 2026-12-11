@@ -66,14 +66,14 @@ from before and after the robot was moved by hand.
 | ![RTAB-Map occupancy grid from a stationary physical test](docs/images/physical-occupancy-grid.png) | ![Point cloud reconstructed from two physical camera captures](docs/images/physical-rtabmap-cloud.png) |
 
 These captures document the physical mapping subsystem. See
-[validation notes](docs/validation.md) for what was checked on this
-portfolio snapshot and the scope of earlier drive and SEARCH tests.
+[validation notes](docs/validation.md) for what was checked on this thesis
+source snapshot and the scope of earlier drive and SEARCH tests.
 
 ## Development and attribution
 
 OpenAI Codex assisted with code changes, test generation, debugging, evidence
 analysis and validation. The author made project decisions and reviewed the
-work. This portfolio keeps a representative test suite; the extended regression
-suite is maintained separately.
+work. This thesis source repository keeps a representative test suite; the
+extended regression suite is maintained separately.
 
 [Licenses and media provenance](docs/attribution.md)

@@ -1,10 +1,10 @@
-# Physical portfolio validation
+# Physical thesis source validation
 
 The code snapshot comes from development revision
 `f2b695c468552ad824ba81c144736a59e51455b0`. It includes the physical launch
 and calibration from that revision. Only the unused detector model paths
 were emptied in the shipped configuration. Test selection, attribution,
-documentation and CI were prepared for public distribution.
+documentation and CI were prepared for this public source release.
 
 ## Offline checks on this snapshot
 
@@ -17,7 +17,7 @@ documentation and CI were prepared for public distribution.
 | RTAB-Map source patch | Applied to the pinned public RTAB-Map ROS checkout. The two patched files match the historical overlay sources byte for byte. The patched package built on the Pi, and the installed library contains `frame_policy`. |
 
 No physical drive, camera or integrated navigation launch was run for
-the portfolio publication. The missing public Smac overlay limits
+this validation. The missing public Smac overlay limits
 reproduction of the integrated physical launch on stock Jazzy.
 
 ## Earlier hardware observations

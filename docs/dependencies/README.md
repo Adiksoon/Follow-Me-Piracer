@@ -72,7 +72,7 @@ the patched odometry package in a separate workspace:
 ```bash
 source /opt/ros/jazzy/setup.bash
 overlay="$HOME/piracer-rtabmap-overlay"
-workspace="$PWD"  # Run from the portfolio checkout.
+workspace="$PWD"  # Run from the thesis source checkout.
 mkdir -p "$overlay/src"
 git clone https://github.com/introlab/rtabmap_ros.git "$overlay/src/rtabmap_ros"
 git -C "$overlay/src/rtabmap_ros" checkout 4c6e81caf952528e4701e800e4299dcfcce19fd3
@@ -95,7 +95,7 @@ The original ARM64 overlay exported that name as
 `nav2_smac_planner::SmacPlannerHybrid`, with support for choosing the goal
 heading. The stock Jazzy package checked on the Pi lacks this export and
 the required heading mode. The tested overlay is not distributed with
-this portfolio and a public checkout of that exact overlay could not be
+this source release and a public checkout of that exact overlay could not be
 verified. A build of this repository therefore does not make the integrated
 launch reproducible on stock Nav2. Starting its planner without a
 compatible overlay will fail during plugin configuration.

@@ -12,7 +12,7 @@ The [drive owner](piracer_state_manager/drive_owner.py) admits fresh setpoints
 and expires commands after the 120 ms watchdog deadline. Zero commands stop
 the drive. The physical SEARCH drive calibration maps 0.08–0.20 m/s to
 10–25% forward PWM. The dummy backend exercises setpoint handling without
-writing PWM. See the [portfolio startup instructions](../../README.md).
+writing PWM. See the [thesis source startup instructions](../../README.md).
 
 The state machine, ACQUIRE and FOLLOW modules are also shared with the
 simulation. Their inclusion does not qualify those behaviors on hardware.
