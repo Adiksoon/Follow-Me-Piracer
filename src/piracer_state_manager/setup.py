@@ -15,8 +15,8 @@ setup(
     ],
     install_requires=["setuptools"],
     zip_safe=True,
-    maintainer="Adrian",
-    maintainer_email="adrian@example.com",
+    maintainer="Adiksoon",
+    maintainer_email="157281778+Adiksoon@users.noreply.github.com",
     description="Publishes detector-driven SEARCH, ACQUIRE and FOLLOW behavior state.",
     license="MIT",
     entry_points={

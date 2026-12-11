@@ -15,7 +15,7 @@ Start the simulation in one terminal, then record telemetry in another:
 
 ```bash
 ros2 launch simulation_telemetry telemetry.launch.py \
-  output_file:=telemetry.jsonl
+  output_file:=verification/telemetry/run.jsonl
 ```
 
 The recorder writes a sample every second by default. Samples include simulation

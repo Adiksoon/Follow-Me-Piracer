@@ -15,8 +15,8 @@ setup(
     ],
     install_requires=["setuptools"],
     zip_safe=True,
-    maintainer="Adrian",
-    maintainer_email="adrian@example.com",
+    maintainer="Adiksoon",
+    maintainer_email="157281778+Adiksoon@users.noreply.github.com",
     description="Frontier Search ranking and Nav2 goal adapter for PiRacer.",
     license="MIT",
     entry_points={"console_scripts": [

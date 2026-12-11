@@ -3,7 +3,7 @@
   <name>piracer_gazebo_plugins</name>
   <version>0.1.0</version>
   <description>PiRacer Ackermann command adapter.</description>
-  <maintainer email="adrianzygar@wp.pl">AdrianZ</maintainer>
+  <maintainer email="157281778+Adiksoon@users.noreply.github.com">Adiksoon</maintainer>
   <license>MIT</license>
 
   <buildtool_depend>ament_cmake</buildtool_depend>

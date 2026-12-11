@@ -3,7 +3,7 @@
   <name>robot_perception</name>
   <version>0.1.0</version>
   <description>YOLO11n detection and synchronized RGB-D target-point estimation for PiRacer.</description>
-  <maintainer email="todo-author-input@example.invalid">TODO:AUTHOR_INPUT</maintainer>
+  <maintainer email="157281778+Adiksoon@users.noreply.github.com">Adiksoon</maintainer>
   <license>MIT</license>
 
   <buildtool_depend>ament_cmake</buildtool_depend>

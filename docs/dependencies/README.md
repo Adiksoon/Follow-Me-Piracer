@@ -8,8 +8,12 @@ from the package manifests. In particular, the physical profile uses
 `rtabmap_odom`, `rtabmap_slam`, `nav2_planner`, `nav2_controller`,
 `nav2_smac_planner`, `nav2_collision_monitor`, and the Regulated Pure
 Pursuit controller. RViz is optional. The physical PWM backend imports
-`smbus` (Ubuntu package `python3-smbus`) when the hardware path is explicitly
-used. It is not needed for the dummy backend.
+`smbus` (Ubuntu package `python3-smbus`) and
+`piracer.vehicles.PiRacerStandard` when the hardware path is explicitly used.
+The PiRacer Python library is not vendored here; install it in the same Python
+environment that runs the ROS node. Before enabling PWM, check it with
+`python3 -c 'from piracer.vehicles import PiRacerStandard'`. Neither library
+is needed by the dummy backend.
 
 For an existing ROS 2 Jazzy installation, the physical build and offline
 tests use these additional packages:

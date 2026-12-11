@@ -71,10 +71,9 @@ portfolio snapshot and the scope of earlier drive and SEARCH tests.
 
 ## Development and attribution
 
-OpenAI Codex assisted with coding, test generation, debugging,
-analysis and validation. The project author directed and reviewed the
-engineering work. This portfolio contains a representative test suite.
-The extended development history and regression suite are maintained
-separately.
+OpenAI Codex assisted with code changes, test generation, debugging, evidence
+analysis and validation. The author made project decisions and reviewed the
+work. This portfolio keeps a representative test suite; the extended regression
+suite is maintained separately.
 
 [Licenses and media provenance](docs/attribution.md)

@@ -3,7 +3,7 @@
   <name>piracer_state_manager</name>
   <version>0.1.0</version>
   <description>Detector-driven behavior state publisher for PiRacer.</description>
-  <maintainer email="adrian@example.com">Adrian</maintainer>
+  <maintainer email="157281778+Adiksoon@users.noreply.github.com">Adiksoon</maintainer>
   <license>MIT</license>
   <buildtool_depend>ament_python</buildtool_depend>
   <exec_depend>rclpy</exec_depend>
